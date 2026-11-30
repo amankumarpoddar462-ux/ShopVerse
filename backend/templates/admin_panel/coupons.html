@@ -49,11 +49,11 @@
                         </td>
                         <td>
                             <span class="badge badge-{% if cp.is_active %}success{% else %}danger{% endif %}">
-                                {% if cp.is_active %}Active{% else %}Expired{% endif %}
+                                {% if cp.is_active %}Active{% else %}Inactive{% endif %}
                             </span>
                         </td>
                         <td>
-                            <div style="display: flex; gap: 6px; align-items: center;">
+                            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; white-space: nowrap;">
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('editCoupon{{ cp.id }}').showModal()">Edit</button>
                                 <dialog id="editCoupon{{ cp.id }}" style="position: fixed; z-index: 3000; width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; overflow: auto; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-md);">
                                     <form method="POST" style="display: grid; gap: 14px; padding: 22px;">
@@ -75,7 +75,19 @@
                                         </div>
                                     </form>
                                 </dialog>
-                                <form method="POST" onsubmit="return confirm('Delete this coupon?');">
+                                <form method="POST" style="display: flex; margin: 0;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_status">
+                                    <input type="hidden" name="coupon_id" value="{{ cp.id }}">
+                                    <button type="submit" class="btn btn-secondary btn-sm" title="{% if cp.is_active %}Deactivate coupon{% else %}Activate coupon{% endif %}" aria-label="{% if cp.is_active %}Deactivate{% else %}Activate{% endif %} {{ cp.code }}">
+                                        {% if cp.is_active %}
+                                        <i class="fa-solid fa-eye-slash" style="color: #ef4444;"></i>
+                                        {% else %}
+                                        <i class="fa-solid fa-eye" style="color: #10b981;"></i>
+                                        {% endif %}
+                                    </button>
+                                </form>
+                                <form method="POST" style="display: flex; margin: 0;" onsubmit="return confirm('Delete this coupon?');">
                                     {% csrf_token %}
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="coupon_id" value="{{ cp.id }}">

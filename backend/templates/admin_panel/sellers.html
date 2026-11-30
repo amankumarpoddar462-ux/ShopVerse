@@ -89,8 +89,8 @@
                             {% if s.is_approved %}APPROVED{% else %}SUSPENDED{% endif %}
                         </span>
                     </td>
-                    <td>
-                        <div style="display: flex; gap: 8px;">
+                    <td style="white-space: nowrap;">
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap;">
                             <a href="/admin-panel/sellers/{{ s.id }}/" class="btn btn-secondary btn-sm" title="View Seller Details" aria-label="View details for {{ s.store_name }}">
                                 <i class="fa-solid fa-eye"></i>
                             </a>
@@ -101,6 +101,14 @@
                                 <i class="fa-solid fa-check" style="color: #10b981;"></i>
                                 {% endif %}
                             </a>
+                            <form method="POST" action="{% url 'admin_panel:sellers' %}" onsubmit="return confirm('Permanently delete this seller, their products, order history, and related return requests? This cannot be undone.');" style="display: flex; margin: 0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="seller_id" value="{{ s.id }}">
+                                <button type="submit" class="btn btn-secondary btn-sm" title="Delete Seller" aria-label="Delete {{ s.store_name }}" style="color: #ef4444;">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </form>
                         </div>
                     </td>
                 </tr>

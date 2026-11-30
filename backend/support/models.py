@@ -11,6 +11,8 @@ class SupportTicket(models.Model):
     status = models.CharField(max_length=20, choices=[('open', 'Open'), ('in_progress', 'In Progress'), ('resolved', 'Resolved'), ('cancelled', 'Cancelled')], default='open')
     message = models.TextField()
     admin_reply = models.TextField(blank=True, default='')
+    is_spam = models.BooleanField(default=False)
+    requester_feedback = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

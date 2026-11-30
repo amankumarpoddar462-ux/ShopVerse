@@ -161,6 +161,17 @@ def products(request):
             Q(brand__name__icontains=search_term)
         )
 
+    if request.method == "POST" and request.POST.get('action') == 'toggle_status':
+        owned_products = Product.objects.filter(seller=seller) if seller else Product.objects.none()
+        product = get_object_or_404(owned_products, id=request.POST.get('product_id'))
+        product.is_active = not product.is_active
+        product.save(update_fields=['is_active'])
+        messages.success(
+            request,
+            f"{product.title} listing {'activated' if product.is_active else 'deactivated'} successfully.",
+        )
+        return redirect(request.path)
+
     if request.method == "POST" and request.POST.get('action') == 'delete':
         product_ids = request.POST.getlist('product_ids')
         if not product_ids and request.POST.get('product_id'):

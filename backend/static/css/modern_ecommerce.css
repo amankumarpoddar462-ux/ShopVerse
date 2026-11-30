@@ -969,8 +969,13 @@ select, .form-select {
 
 select option,
 .form-select option {
-    background: var(--bg-surface);
-    color: var(--text-primary);
+    background-color: var(--bg-surface) !important;
+    color: var(--text-primary) !important;
+}
+
+select option:disabled,
+.form-select option:disabled {
+    color: var(--text-secondary) !important;
 }
 
 /* Consistent dropdown treatment across public and panel forms. */
@@ -1673,6 +1678,9 @@ body.dark-theme .kpi-card.primary {
     }
     .app-content {
         padding: 140px 16px 16px;
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
     }
     .customer-dashboard-grid {
         grid-template-columns: 1fr !important;
@@ -1680,6 +1688,17 @@ body.dark-theme .kpi-card.primary {
     }
     .customer-addresses-layout {
         grid-template-columns: 1fr !important;
+    }
+    .customer-flash-sale-actions {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        width: 100%;
+    }
+    .customer-flash-sale-actions > div {
+        text-align: left !important;
+    }
+    .customer-coupons-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
     }
     .customer-wishlist-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -1899,6 +1918,9 @@ body.dark-theme .kpi-card.primary {
     }
     .glass-card {
         border-radius: 10px;
+    }
+    .customer-address-form-row {
+        grid-template-columns: minmax(0, 1fr) !important;
     }
     .partner-registration-grid {
         gap: 10px !important;
@@ -2807,4 +2829,9 @@ body.dark-theme .product-action-btn.wishlist-btn.in-wishlist i {
         overflow-y: visible;
         touch-action: pan-y;
     }
+}
+
+/* Keep every image filling its rendered container without letterboxing or gaps. */
+img {
+    object-fit: cover !important;
 }

@@ -45,8 +45,13 @@
                         <td><strong style="color: var(--text-primary);">{{ b.name }}</strong></td>
                         <td>{% if b.subcategory %}{{ b.subcategory.category.name }} / {{ b.subcategory.name }}{% else %}Unassigned legacy brand{% endif %}</td>
                         <td><span style="font-family: monospace; color: var(--text-secondary);">/{{ b.slug }}/</span></td>
-                        <td><span class="badge badge-success">Verified Brand</span></td>
-                        <td style="display: flex; gap: 6px; align-items: flex-start;">
+                        <td>
+                            <span class="badge badge-{% if b.is_active %}success{% else %}danger{% endif %}">
+                                {% if b.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
+                        <td style="white-space: nowrap;">
+                            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; white-space: nowrap;">
                             <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('editBrand{{ b.id }}').showModal()">Edit</button>
                             <dialog id="editBrand{{ b.id }}" style="position: fixed; z-index: 3000; width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; overflow: auto; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-md);">
                                 <form method="POST" class="brand-taxonomy-form" style="display: grid; gap: 14px; padding: 22px;">
@@ -67,12 +72,25 @@
                                     </div>
                                 </form>
                             </dialog>
-                            <form method="POST" onsubmit="return confirm('Delete this brand? Related products will remain but lose their brand.');">
+                            <form method="POST" style="display: flex; margin: 0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_status">
+                                <input type="hidden" name="brand_id" value="{{ b.id }}">
+                                <button type="submit" class="btn btn-secondary btn-sm" title="{% if b.is_active %}Deactivate brand{% else %}Activate brand{% endif %}" aria-label="{% if b.is_active %}Deactivate{% else %}Activate{% endif %} {{ b.name }}">
+                                    {% if b.is_active %}
+                                    <i class="fa-solid fa-eye-slash" style="color: #ef4444;"></i>
+                                    {% else %}
+                                    <i class="fa-solid fa-eye" style="color: #10b981;"></i>
+                                    {% endif %}
+                                </button>
+                            </form>
+                            <form method="POST" style="display: flex; margin: 0;" onsubmit="return confirm('Delete this brand? Related products will remain but lose their brand.');">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="brand_id" value="{{ b.id }}">
                                 <button type="submit" class="btn btn-secondary btn-sm" title="Delete brand"><i class="fa-solid fa-trash"></i></button>
                             </form>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}

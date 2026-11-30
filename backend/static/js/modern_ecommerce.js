@@ -839,9 +839,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initSearchSuggestions();
     initPasswordToggles();
     initUsernameAvailability();
-    initCustomSelects();
+    // Keep native select controls consistent across the whole website.
+    // Custom dropdown wrappers are intentionally not initialized to avoid
+    // browser and custom menus appearing together.
     initKpiCards();
-    initCustomerFilterMenus();
 
     // Voice search trigger
     const voiceBtn = document.getElementById('voiceSearchBtn');

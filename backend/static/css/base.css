@@ -1809,7 +1809,7 @@ ul {
 
     .navbar-search {
         display: block;
-        order: 3;
+        order: 4;
         flex: 0 0 calc(100% - 2px) !important;
         max-width: none;
         width: calc(100% - 2px) !important;
@@ -1884,9 +1884,12 @@ ul {
     .navbar-menu.active {
         display: flex;
         position: static;
-        order: 4;
+        order: 5;
         flex: 0 0 100%;
         width: 100%;
+        box-sizing: border-box;
+        flex-wrap: wrap;
+        padding: 8px;
     }
 
 
@@ -1956,9 +1959,28 @@ ul {
         margin-left: auto;
     }
 
-
     .mobile-menu-btn {
-        display: block;
+        order: 2;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--bg-app);
+        color: var(--text-primary);
+        cursor: pointer;
+    }
+
+    .navbar .logo {
+        order: 1;
+    }
+
+    .navbar-container > div:last-child {
+        order: 3;
+        margin-left: auto;
     }
 
     .home-page-container {

@@ -84,7 +84,8 @@
                             {% if r.is_approved %}Approved{% else %}Suspended{% endif %}
                         </span>
                     </td>
-                    <td>
+                    <td style="white-space: nowrap;">
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap;">
                         <a href="/admin-panel/delivery-partners/{{ r.id }}/" class="btn btn-secondary btn-sm" title="View Rider Details" aria-label="View details for {{ r.user.get_full_name|default:r.user.username }}">
                             <i class="fa-solid fa-eye"></i>
                         </a>
@@ -95,6 +96,15 @@
                             <i class="fa-solid fa-check" style="color: #10b981;"></i>
                             {% endif %}
                         </a>
+                        <form method="POST" action="{% url 'admin_panel:delivery_partners' %}" onsubmit="return confirm('Permanently delete this rider account? Assigned order history will remain without a rider.');" style="display: flex; margin: 0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="partner_id" value="{{ r.id }}">
+                            <button type="submit" class="btn btn-secondary btn-sm" title="Delete Rider" aria-label="Delete {{ r.user.get_full_name|default:r.user.username }}" style="color: #ef4444;">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </form>
+                        </div>
                     </td>
                 </tr>
                 {% empty %}

@@ -12,6 +12,10 @@
             <span style="font-size: 1.3rem; font-weight: 800; color: var(--text-primary); letter-spacing: -0.5px;">ShopVerse</span>
         </a>
 
+        <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation" aria-controls="publicNavigation" aria-expanded="false" onclick="toggleMobileNavigation(this)">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
         <!-- Search Input with Voice Mic -->
         <div class="navbar-search" style="flex: 1; max-width: 500px; position: relative;">
             <form action="/customer/products/" method="GET" data-suggestions-url="/customer/search/" data-product-detail-url="/customer/product/{id}/" style="display: flex; align-items: center;">
@@ -28,7 +32,7 @@
         </div>
 
         <!-- Navigation Links (Protected for Unauthenticated Visitors) -->
-        <nav class="navbar-menu" style="display: flex; align-items: center; gap: 20px;">
+        <nav class="navbar-menu" id="publicNavigation" style="align-items: center; gap: 20px;">
             <a href="/" style="display: flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text-primary); font-weight: 600; font-size: 0.9rem;">
                 <i class="fa-solid fa-house" style="color: var(--primary);"></i>
                 <span data-i18n="home">Home</span>
@@ -84,3 +88,14 @@
     </div>
 
 </header>
+
+<script>
+    function toggleMobileNavigation(button) {
+        const menu = document.querySelector(".navbar-menu");
+        if (!menu) return;
+
+        const isOpen = menu.classList.toggle("active");
+        button.setAttribute("aria-expanded", String(isOpen));
+        button.querySelector("i").className = isOpen ? "fa-solid fa-xmark" : "fa-solid fa-bars";
+    }
+</script>

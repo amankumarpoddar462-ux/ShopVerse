@@ -178,7 +178,7 @@
                     {% for item in delivered_items %}
                         <option value="{{ item.product.id }}" title="{{ item.product.title }} (Delivered on {{ item.order.created_at|date:'d M Y' }})" {% if edit_review and edit_review.product_id == item.product_id %}selected{% endif %}>{{ item.product.title|truncatechars:42 }} ({{ item.order.created_at|date:"d M Y" }})</option>
                     {% empty %}
-                        <option value="" disabled selected>No delivered products available for review</option>
+                        <option value="" selected>No delivered products available for review</option>
                     {% endfor %}
                 </select>
             </div>

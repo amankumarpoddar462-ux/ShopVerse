@@ -5,9 +5,11 @@ from decimal import Decimal
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.contrib import messages
+from django.db import transaction
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import Sum, Count, Q
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.utils import timezone
 from django.utils.text import slugify
 try:
@@ -276,6 +278,21 @@ def toggle_customer_block(request, customer_id):
 # =========================================
 
 def sellers(request):
+    if request.method == 'POST' and request.POST.get('action') == 'delete':
+        seller = get_object_or_404(
+            SellerProfile.objects.select_related('user'),
+            id=request.POST.get('seller_id'),
+        )
+        seller_name = seller.store_name
+        with transaction.atomic():
+            ReturnRequest.objects.filter(order__seller=seller).delete()
+            seller.user.delete()
+        messages.success(
+            request,
+            f"Seller '{seller_name}' and its products and order history were permanently deleted.",
+        )
+        return redirect('admin_panel:sellers')
+
     seller_list = SellerProfile.objects.select_related('user').order_by('-created_at')
     context = {
         'current_panel': 'admin',
@@ -475,6 +492,16 @@ def notifications(request):
 # =========================================
 
 def delivery_partners(request):
+    if request.method == 'POST' and request.POST.get('action') == 'delete':
+        rider = get_object_or_404(
+            DeliveryPartnerProfile.objects.select_related('user'),
+            id=request.POST.get('partner_id'),
+        )
+        rider_name = rider.user.get_full_name() or rider.user.username
+        rider.user.delete()
+        messages.success(request, f"Delivery partner '{rider_name}' was permanently deleted.")
+        return redirect('admin_panel:delivery_partners')
+
     rider_list = DeliveryPartnerProfile.objects.select_related('user').order_by('-created_at')
     context = {
         'current_panel': 'admin',
@@ -641,6 +668,66 @@ def toggle_delivery_status(request, partner_id):
 # =========================================
 
 def products(request):
+    action = request.POST.get('action') if request.method == 'POST' else ''
+    if action in {'bulk_activate', 'bulk_deactivate'}:
+        product_ids = request.POST.getlist('product_ids')
+        if not product_ids:
+            messages.error(request, 'Select at least one product to update.')
+            return redirect('admin_panel:products')
+
+        is_active = action == 'bulk_activate'
+        updated_count = Product.objects.filter(id__in=product_ids).update(is_active=is_active)
+        if updated_count:
+            status = 'activated' if is_active else 'deactivated'
+            messages.success(request, f'{updated_count} product(s) {status} successfully.')
+        else:
+            messages.error(request, 'No selected products were found.')
+
+        search_q = request.POST.get('q', '').strip()
+        query = urlencode({'q': search_q}) if search_q else ''
+        return redirect(f"{reverse('admin_panel:products')}?{query}" if query else 'admin_panel:products')
+
+    if request.method == 'POST' and action == 'bulk_delete':
+        product_ids = request.POST.getlist('product_ids')
+        products_to_delete = Product.objects.filter(id__in=product_ids)
+        matched_ids = list(products_to_delete.values_list('id', flat=True))
+        if not matched_ids:
+            messages.error(request, 'Select at least one product to delete.')
+            return redirect('admin_panel:products')
+
+        image_public_ids = list(
+            products_to_delete.exclude(main_image_public_id='')
+            .values_list('main_image_public_id', flat=True)
+        )
+        image_public_ids.extend(
+            ProductImage.objects.filter(product_id__in=matched_ids)
+            .exclude(public_id='')
+            .values_list('public_id', flat=True)
+        )
+
+        product_count = len(matched_ids)
+        with transaction.atomic():
+            ReturnRequest.objects.filter(order_item__product_id__in=matched_ids).delete()
+            products_to_delete.delete()
+
+        messages.success(
+            request,
+            f'{product_count} product(s) and their related return requests were permanently deleted.',
+        )
+        media_cleanup_failed = False
+        for public_id in set(image_public_ids):
+            try:
+                delete_cloudinary_image(public_id)
+            except (CloudinaryError, ImproperlyConfigured):
+                logger.exception('Could not remove deleted product image %s from Cloudinary.', public_id)
+                media_cleanup_failed = True
+        if media_cleanup_failed:
+            messages.warning(request, 'Some product images could not be removed from Cloudinary.')
+
+        search_q = request.POST.get('q', '').strip()
+        query = urlencode({'q': search_q}) if search_q else ''
+        return redirect(f"{reverse('admin_panel:products')}?{query}" if query else 'admin_panel:products')
+
     search_q = request.GET.get('q', '').strip()
     product_list = Product.objects.select_related('seller', 'category', 'subcategory', 'brand').order_by('-created_at')
     if search_q:
@@ -731,6 +818,14 @@ def categories(request):
 def subcategories(request):
     if request.method == 'POST':
         action = request.POST.get('action', 'create')
+        if action == 'toggle_status':
+            subcategory = get_object_or_404(SubCategory, id=request.POST.get('subcategory_id'))
+            subcategory.is_active = not subcategory.is_active
+            subcategory.save(update_fields=['is_active'])
+            status = 'ACTIVE' if subcategory.is_active else 'INACTIVE'
+            messages.success(request, f"Subcategory '{subcategory.name}' is now {status}.")
+            return redirect('admin_panel:subcategories')
+
         if action == 'delete':
             subcategory = get_object_or_404(SubCategory, id=request.POST.get('subcategory_id'))
             name = subcategory.name
@@ -778,6 +873,14 @@ def subcategories(request):
 def brands(request):
     if request.method == "POST":
         action = request.POST.get('action', 'create')
+        if action == 'toggle_status':
+            brand = get_object_or_404(Brand, id=request.POST.get('brand_id'))
+            brand.is_active = not brand.is_active
+            brand.save(update_fields=['is_active'])
+            status = 'ACTIVE' if brand.is_active else 'INACTIVE'
+            messages.success(request, f"Brand '{brand.name}' is now {status}.")
+            return redirect('admin_panel:brands')
+
         if action == 'delete':
             brand = get_object_or_404(Brand, id=request.POST.get('brand_id'))
             name = brand.name
@@ -1021,6 +1124,14 @@ def coupons(request):
     if request.method == "POST":
         action = request.POST.get('action', 'create')
 
+        if action == 'toggle_status':
+            coupon = get_object_or_404(Coupon, id=request.POST.get('coupon_id'))
+            coupon.is_active = not coupon.is_active
+            coupon.save(update_fields=['is_active'])
+            status = 'ACTIVE' if coupon.is_active else 'INACTIVE'
+            messages.success(request, f"Coupon '{coupon.code}' is now {status}.")
+            return redirect("admin_panel:coupons")
+
         if action == 'delete':
             coupon = get_object_or_404(Coupon, id=request.POST.get('coupon_id'))
             code = coupon.code
@@ -1216,6 +1327,8 @@ def tickets(request):
     role_by_type = {'customer': 'customer', 'seller': 'seller', 'rider': 'delivery'}
     if ticket_type in role_by_type:
         ticket_list = ticket_list.filter(user__role=role_by_type[ticket_type])
+    elif ticket_type == 'contact':
+        ticket_list = ticket_list.filter(category='Contact Inquiry')
     else:
         ticket_type = 'all'
 
@@ -1223,7 +1336,7 @@ def tickets(request):
         ticket_id = request.POST.get('ticket_id')
         status = request.POST.get('status', 'resolved')
         redirect_type = request.POST.get('ticket_type', ticket_type)
-        if redirect_type not in {'all', 'customer', 'seller', 'rider'}:
+        if redirect_type not in {'all', 'customer', 'seller', 'rider', 'contact'}:
             redirect_type = 'all'
         ticket = get_object_or_404(SupportTicket, id=ticket_id)
         ticket.status = status

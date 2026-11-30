@@ -249,8 +249,15 @@ def product_details(request, product_id):
     specs = product.specifications.all()
     reviews = product.reviews.all().order_by('-created_at')
 
-    # Frequently bought together bundles (random sample of other products)
-    related_products = Product.objects.filter(category=product.category).exclude(id=product.id)[:3]
+    # Show every other active product from the same category on the detail page.
+    related_products = (
+        Product.objects.filter(category=product.category, is_active=True)
+        .exclude(id=product.id)
+        .select_related('category', 'brand', 'seller_offer')
+        .order_by('-created_at')
+        if product.category_id
+        else Product.objects.none()
+    )
 
     # Handle Review Submission
     if request.method == "POST" and request.POST.get('action') == 'submit_review':
@@ -289,6 +296,24 @@ def product_details(request, product_id):
             return redirect(f"/customer/product/{product.id}/")
 
     customer = get_current_customer(request)
+    related_product_list = list(related_products)
+    related_wishlist_ids = get_wishlist_product_ids(request, customer)
+    if customer:
+        related_cart_quantities = dict(
+            CartItem.objects.filter(
+                cart__user=customer,
+                product_id__in=[item.id for item in related_product_list],
+            ).values_list('product_id', 'quantity')
+        )
+    else:
+        guest_cart = request.session.get('guest_cart', {})
+        related_cart_quantities = {
+            item.id: int(guest_cart.get(str(item.id), 0))
+            for item in related_product_list
+        }
+    for related_item in related_product_list:
+        related_item.cart_quantity = related_cart_quantities.get(related_item.id, 0)
+
     is_in_wishlist = product.id in get_wishlist_product_ids(request, customer)
     if customer:
         cart_quantity = CartItem.objects.filter(cart__user=customer, product=product).values_list('quantity', flat=True).first() or 0
@@ -304,7 +329,9 @@ def product_details(request, product_id):
         'gallery': gallery,
         'specs': specs,
         'reviews': reviews,
-        'related_products': related_products,
+        'related_products': related_product_list,
+        'related_wishlist_ids': related_wishlist_ids,
+        'compare_product_ids': request.session.get('compare_product_ids', []),
         'total_reviews': reviews.count(),
         'is_in_wishlist': is_in_wishlist,
         'is_in_compare': product.id in request.session.get('compare_product_ids', []),

@@ -47,6 +47,7 @@
                     <th style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Base Earning</th>
                     <th style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Customer Price</th>
                     <th style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Stock</th>
+                    <th style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Status</th>
                     <th style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Policy</th>
                     <th style="padding: 12px 14px; border-bottom: 1px solid var(--border-color); text-align: center;">Actions</th>
                 </tr>
@@ -70,15 +71,28 @@
                                 {{ p.stock }} units
                             </span>
                         </td>
+                        <td style="padding: 12px 14px;">
+                            <span style="font-weight: 700; color: {% if p.is_active %}#10b981{% else %}#ef4444{% endif %};">
+                                {% if p.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
                         <td style="padding: 12px 14px; font-size: 0.78rem;">
                             {% if p.is_returnable %}<span style="color: #059669;">{{ p.return_window_days }}D Ret</span>{% else %}<span style="color: var(--text-muted);">No Ret</span>{% endif %} • 
                             {% if p.is_replaceable %}<span style="color: #4f46e5;">{{ p.replacement_window_days }}D Rep</span>{% else %}<span style="color: var(--text-muted);">No Rep</span>{% endif %}
                         </td>
-                        <td style="padding: 12px 14px; text-align: center;">
-                            <a href="{% url 'seller:edit_product' p.id %}" class="btn btn-secondary btn-sm" title="Edit Product" aria-label="Edit {{ p.title }}" style="text-decoration: none; margin-right: 4px;">
+                        <td style="padding: 12px 14px; text-align: center; white-space: nowrap;">
+                            <a href="{% url 'seller:edit_product' p.id %}" class="btn btn-secondary btn-sm" title="Edit Product" aria-label="Edit {{ p.title }}" style="display: inline-flex; vertical-align: middle; text-decoration: none; margin-right: 4px;">
                                 <i class="fa-solid fa-pen-to-square"></i> Edit
                             </a>
-                            <form method="POST" action="/seller/products/" style="display: inline;" onsubmit="return confirm('Delete this product listing?');">
+                            <form method="POST" action="{% url 'seller:products' %}" style="display: inline-flex; vertical-align: middle;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_status">
+                                <input type="hidden" name="product_id" value="{{ p.id }}">
+                                <button type="submit" class="btn btn-secondary btn-sm" title="{% if p.is_active %}Deactivate{% else %}Activate{% endif %} listing" aria-label="{% if p.is_active %}Deactivate{% else %}Activate{% endif %} {{ p.title }}" style="margin-right: 4px;">
+                                    <i class="fa-solid {% if p.is_active %}fa-eye-slash{% else %}fa-eye{% endif %}" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="/seller/products/" style="display: inline-flex; vertical-align: middle;" onsubmit="return confirm('Delete this product listing?');">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="product_id" value="{{ p.id }}">
@@ -90,7 +104,7 @@
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="8" style="text-align: center; padding: 30px; color: var(--text-muted);">No products match these filters. Click 'Add New Product' above.</td>
+                        <td colspan="9" style="text-align: center; padding: 30px; color: var(--text-muted);">No products match these filters. Click 'Add New Product' above.</td>
                     </tr>
                 {% endfor %}
             </tbody>
